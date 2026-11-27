@@ -30,7 +30,7 @@ const DIST = path.join(REPO, 'dist', 'dsh-zipfix');
 const PLUGIN = path.join(REPO, 'dsh-zipfix-plugin');
 const UI = path.join(REPO, 'dsh-zipfix-ui');
 const PACKAGE_NAME = 'dsh-zipfix';
-const VERSION = '0.4.0';
+const VERSION = '0.4.1';
 const NODE_ENGINE = '>=22.12.0';
 const REPO_URL = 'https://github.com/zhibo0502/dsh-zipfix';
 const NPM_REGISTRY = 'https://registry.npmjs.org/';
@@ -48,7 +48,7 @@ import { apply as applyTools } from './plugin/index.js';
 import { apply as applyUi } from './ui/index.js';
 
 export const name = 'dsh-zipfix';
-export const inject = ['tools'];
+export const inject = ['tools', 'webServer', 'connection'];
 
 export function apply(ctx) {
   applyTools(ctx);
@@ -99,7 +99,7 @@ DeepSeek Harness 插件：修复 ZIP 压缩包与已解压目录中的中文文�
 
 ## 安装
 
-npm：[\`dsh-zipfix\`](https://www.npmjs.com/package/dsh-zipfix)（DSH 中执行 \`plugin_manager { action: "install_bundle", target: "dsh-zipfix@0.4.0" }\`）。
+npm：[\`dsh-zipfix\`](https://www.npmjs.com/package/dsh-zipfix)（DSH 中执行 \`plugin_manager { action: "install_bundle", target: "dsh-zipfix@0.4.1" }\`）。
 
 DSH 插件市场（发现 → 添加索引源）：
 

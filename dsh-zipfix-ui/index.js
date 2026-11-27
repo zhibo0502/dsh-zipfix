@@ -10,8 +10,12 @@ import { installZipfixWebApi } from '../dsh-zipfix-plugin/lib/webapi.js';
 /** Cordis 插件名。 */
 export const name = 'dsh-zipfix-ui';
 
-/** 无硬依赖：webServer 缺失时静默降级（不阻塞同仓的 agent 工具包）。 */
-export const inject = [];
+/**
+ * 硬依赖宿主服务，避免冷启动时 webServer/connection 尚未就绪导致静默不注册路由：
+ * - webServer：/zipfix-api 路由的注册目标
+ * - connection：宿主认证（Host/Origin 围栏 + 浏览器会话）
+ */
+export const inject = ['webServer', 'connection'];
 
 /**
  * 注册 HTTP API，并随插件卸载释放路由与临时目录。

@@ -169,9 +169,9 @@ export function installZipfixWebApi(ctx) {
     ctx.logger?.warn?.('zipfix-ui: webServer service unavailable; sidebar API disabled');
     return () => {};
   }
-  // 宿主连接认证：所有路由先过 connection.requestRejection（Host/Origin 围栏 + 浏览器会话认证）。
+  // 宿主连接认证在每次请求时解析 connection（不要在这里缓存：冷启动时服务可能尚未就绪），
+  // 所有路由先过 connection.requestRejection（Host/Origin 围栏 + 浏览器会话认证）。
   // 拿不到 connection 或检查抛错时一律拒绝，绝不退化到「只检查 Host/Origin/回环」。
-  const connection = ctx.get('connection');
 
   const tempRoot = path.join(os.tmpdir(), 'dsh-zipfix-web');
   const tasks = new Map();
@@ -230,6 +230,7 @@ export function installZipfixWebApi(ctx) {
    * 失败关闭（fail closed）：没有 connection 服务、检查抛错、或返回 401/403 都拒绝。
    */
   function assertAdmitted(req) {
+    const connection = ctx.get('connection');
     if (connection === undefined || typeof connection.requestRejection !== 'function') {
       throw new HttpError(403, '宿主认证服务不可用，已拒绝该请求');
     }

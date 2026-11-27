@@ -1,6 +1,6 @@
 {
   "name": "dsh-zipfix",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "ZIP 中文文件名乱码修复器（DeepSeek Harness 插件）：5 个 agent 工具 + 侧边栏上传面板。",
   "type": "module",
   "main": "index.js",

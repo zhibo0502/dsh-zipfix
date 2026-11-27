@@ -31,7 +31,7 @@ ZIP 里的文件名如果按 GBK/Big5 编码写入却未置位 UTF-8 标志（�
 npm 包 [`dsh-zipfix`](https://www.npmjs.com/package/dsh-zipfix)（registry.npmjs.org），在 DSH 中安装：
 
 ```powershell
-plugin_manager { action: "install_bundle", target: "dsh-zipfix@0.4.0" }
+plugin_manager { action: "install_bundle", target: "dsh-zipfix@0.4.1" }
 ```
 
 DSH 插件市场索引（发现 → 添加索引源）：

@@ -1,9 +1,9 @@
 {
-  "version": "0.3.2",
-  "frozenAt": "2026-11-06 08:06:01",
-  "note": "v0.3.2：/zipfix-api 接入宿主 connection 认证（fail closed）；补齐 npm 包元数据（repository/homepage/bugs/author）。",
+  "version": "0.3.3",
+  "frozenAt": "2026-11-27 03:04:59",
+  "note": "v0.3.3：/zipfix-api 在请求时解析 connection（不缓存），配合 dsh-zipfix-ui 0.1.3 的 webServer/connection 硬依赖，修复 DSH 0.2.2-rc.5 冷启动时路由未注册的问题。",
   "aggregateRule": "SHA256 over lines \"<relative/path>:<file-sha256>\" sorted by relative path ascending (String sort), joined with LF, UTF-8 encoded",
-  "aggregate": "F770BF8AB8DF69B266EC4FD007841215EA1B074FAF6EBBE96E9816E39FC48A73",
+  "aggregate": "2814B308513078CCDC150A1A1A29F384D8C5F794B2F0981B67B254B2A62F59E1",
   "files": [
     {
       "path": "cordis.patch.yml",
@@ -42,8 +42,8 @@
     },
     {
       "path": "lib/webapi.js",
-      "sha256": "8079ACA5FCFA3772A93881D6C3A0EACB1A2BAFFA0FFEE6621C31DB72FC84BAA4",
-      "lastWrite": "2026-11-06 06:55:13"
+      "sha256": "E1D949651746610EE9631E9DD256BACE1DC48F3785DB7CD0F8DCFAAA8CCE851C",
+      "lastWrite": "2026-11-27 03:04:48"
     },
     {
       "path": "lib/zip.js",
@@ -62,8 +62,8 @@
     },
     {
       "path": "package.json",
-      "sha256": "28F63A986572A989F35EA850A5A8FD0481D7DD35C9A78C2421CABCB93F629A81",
-      "lastWrite": "2026-11-06 08:06:01"
+      "sha256": "3A5847D86B70CB24FE4214E7767531B74B8A027673218572AEB44BB06BE37EE8",
+      "lastWrite": "2026-11-27 03:04:59"
     }
   ]
 }

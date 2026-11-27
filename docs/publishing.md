@@ -4,7 +4,7 @@
 
 ## npm
 
-当前已发布：**`dsh-zipfix@0.4.0`**（https://www.npmjs.com/package/dsh-zipfix ，`latest`）。
+当前已发布：**`dsh-zipfix@0.4.1`**（https://www.npmjs.com/package/dsh-zipfix ，`latest`）。
 
 发布新版本：
 

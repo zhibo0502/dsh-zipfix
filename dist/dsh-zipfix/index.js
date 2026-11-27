@@ -10,7 +10,7 @@ import { apply as applyTools } from './plugin/index.js';
 import { apply as applyUi } from './ui/index.js';
 
 export const name = 'dsh-zipfix';
-export const inject = ['tools'];
+export const inject = ['tools', 'webServer', 'connection'];
 
 export function apply(ctx) {
   applyTools(ctx);
