@@ -545,10 +545,16 @@ test('约束：写入目标已存在时绝不覆盖（wx 独占）', async () =>
 
 /**
  * 启动一个假的 webServer 承载真实的 installZipfixWebApi 路由。
- * @returns {Promise<{origin: string, server: import('node:http').Server, dispose: () => void}>}
+ * @param {{ connectionMode?: 'legacy' | 'admit' | 'none' }} [options]
+ *   legacy：模拟 DSH 0.2.2-rc.5 的 connection.requestRejection；
+ *   admit：模拟 DSH 0.3.x 的 connection.admit；
+ *   none：不提供 connection 服务。
+ * @returns {Promise<{origin: string, server: import('node:http').Server, dispose: () => void, route: {auth?: string, path?: string}}>}
  */
-async function startWebApi() {
+async function startWebApi(options = {}) {
   const handlers = [];
+  const routeMeta = {};
+  const fakePeer = { id: 'test-peer', principal: { kind: 'owner' } };
   const server = http.createServer((req, res) => {
     const handler = handlers[0];
     if (handler === undefined) {
@@ -556,7 +562,10 @@ async function startWebApi() {
       res.end();
       return;
     }
-    Promise.resolve(handler(req, res)).catch(() => {
+    // 正常请求模拟 WebServer 已按 auth 策略准入并传入 Peer；
+    // x-test-no-peer: 1 用于测试没有 Peer 时的回退路径（旧 DSH 或绕过路由 auth）。
+    const peer = req.headers['x-test-no-peer'] === '1' ? undefined : fakePeer;
+    Promise.resolve(handler(req, res, peer)).catch(() => {
       try {
         res.destroy();
       } catch {
@@ -571,6 +580,9 @@ async function startWebApi() {
     getOrigin: () => origin,
     register: (route) => {
       handlers.push(route.handler);
+      routeMeta.kind = route.kind;
+      routeMeta.path = route.path;
+      routeMeta.auth = route.auth;
       return () => {
         const index = handlers.indexOf(route.handler);
         if (index >= 0) handlers.splice(index, 1);
@@ -578,20 +590,35 @@ async function startWebApi() {
     },
   };
   // 模拟 DSH connection 服务：正常请求放行；测试头用于模拟 401/403 拒绝
-  const connection = {
-    requestRejection(request) {
-      const headers = request.headers ?? {};
-      if (headers['x-test-auth'] === 'none') return 401;
-      if (headers['x-test-trust'] === 'none') return 403;
-      return undefined;
-    },
-  };
+  const mode = options.connectionMode ?? 'legacy';
+  let connection;
+  if (mode === 'legacy') {
+    connection = {
+      requestRejection(request) {
+        const headers = request.headers ?? {};
+        if (headers['x-test-auth'] === 'none') return 401;
+        if (headers['x-test-trust'] === 'none') return 403;
+        return undefined;
+      },
+    };
+  } else if (mode === 'admit') {
+    connection = {
+      admit(request) {
+        const headers = request.headers ?? {};
+        if (headers['x-test-auth'] === 'none') return { rejection: 401 };
+        if (headers['x-test-trust'] === 'none') return { rejection: 403 };
+        return { peer: fakePeer };
+      },
+    };
+  } else {
+    connection = undefined;
+  }
   const ctx = {
     get: (key) => (key === 'webServer' ? webServer : key === 'connection' ? connection : undefined),
     logger: { warn() {} },
   };
   const dispose = installZipfixWebApi(ctx);
-  return { origin, server, dispose };
+  return { origin, server, dispose, route: routeMeta };
 }
 
 /** 关闭测试用 HTTP 服务。 */
@@ -625,6 +652,9 @@ async function webUpload(origin, headers, zipPath) {
 test('Web API：上传 → 体检 → 生成修复版 ZIP → 下载回读校验', async () => {
   const api = await startWebApi();
   try {
+    assert.equal(api.route.kind, 'prefix');
+    assert.equal(api.route.path, '/zipfix-api');
+    assert.equal(api.route.auth, 'required', 'DSH 0.3.x 需要显式声明路由 auth=required');
     const { headers } = await webToken(api.origin);
     const uploaded = await webUpload(api.origin, headers, case1Zip);
     assert.equal(uploaded.status, 200);
@@ -676,10 +706,14 @@ test('Web API：解压到目录 + 安全边界（无 token / 坏 Origin / 非 ZI
   try {
     const { headers } = await webToken(api.origin);
 
-    // 宿主认证准入：connection.requestRejection 返回 401/403 时一律拒绝（fail closed）
-    const unauth = await fetch(`${api.origin}/zipfix-api/token`, { headers: { 'x-test-auth': 'none' } });
+    // 宿主认证兼容层（旧 DSH）：没有 Peer 时回退到 connection.requestRejection，401/403 一律拒绝
+    const unauth = await fetch(`${api.origin}/zipfix-api/token`, {
+      headers: { 'x-test-auth': 'none', 'x-test-no-peer': '1' },
+    });
     assert.equal(unauth.status, 401);
-    const untrusted = await fetch(`${api.origin}/zipfix-api/token`, { headers: { 'x-test-trust': 'none' } });
+    const untrusted = await fetch(`${api.origin}/zipfix-api/token`, {
+      headers: { 'x-test-trust': 'none', 'x-test-no-peer': '1' },
+    });
     assert.equal(untrusted.status, 403);
 
     // 无 token → 403
@@ -732,6 +766,36 @@ test('Web API：解压到目录 + 安全边界（无 token / 坏 Origin / 非 ZI
     assert.equal(cleanup.removed, true);
   } finally {
     await stopWebApi(api);
+  }
+});
+
+test('Web API：DSH 0.3.x 宿主认证兼容（Peer 优先 / connection.admit 回退 / 缺服务 fail closed）', async () => {
+  // 1) 新 DSH：WebServer 按路由 auth=required 准入并把 Peer 传入 handler；无 Peer 且无 connection → 403
+  const modern = await startWebApi({ connectionMode: 'none' });
+  try {
+    const admitted = await fetch(`${modern.origin}/zipfix-api/token`);
+    assert.equal(admitted.status, 200);
+    const bypass = await fetch(`${modern.origin}/zipfix-api/token`, { headers: { 'x-test-no-peer': '1' } });
+    assert.equal(bypass.status, 403);
+  } finally {
+    await stopWebApi(modern);
+  }
+
+  // 2) 0.3.x 回退：没有 Peer 时用 connection.admit(req) → { peer } / { rejection }
+  const admit = await startWebApi({ connectionMode: 'admit' });
+  try {
+    const allowed = await fetch(`${admit.origin}/zipfix-api/token`, { headers: { 'x-test-no-peer': '1' } });
+    assert.equal(allowed.status, 200);
+    const unauth = await fetch(`${admit.origin}/zipfix-api/token`, {
+      headers: { 'x-test-no-peer': '1', 'x-test-auth': 'none' },
+    });
+    assert.equal(unauth.status, 401);
+    const untrusted = await fetch(`${admit.origin}/zipfix-api/token`, {
+      headers: { 'x-test-no-peer': '1', 'x-test-trust': 'none' },
+    });
+    assert.equal(untrusted.status, 403);
+  } finally {
+    await stopWebApi(admit);
   }
 });
 

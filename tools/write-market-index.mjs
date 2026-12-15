@@ -55,7 +55,7 @@ const version = {
     sourceType === 'npm'
       ? { type: 'npm', registry: 'https://registry.npmjs.org/' }
       : { type: 'git', url: REPO_URL, commit, path: 'dist/dsh-zipfix' },
-  engines: { dsh: '*' },
+  engines: { dsh: DIST_PKG.engines?.dsh ?? '*' },
 };
 
 const index = {

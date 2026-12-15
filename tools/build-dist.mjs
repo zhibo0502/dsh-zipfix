@@ -30,8 +30,9 @@ const DIST = path.join(REPO, 'dist', 'dsh-zipfix');
 const PLUGIN = path.join(REPO, 'dsh-zipfix-plugin');
 const UI = path.join(REPO, 'dsh-zipfix-ui');
 const PACKAGE_NAME = 'dsh-zipfix';
-const VERSION = '0.4.1';
+const VERSION = '0.4.2';
 const NODE_ENGINE = '>=22.12.0';
+const DSH_ENGINE = '^0.2.2-rc.5 || ^0.3.0-rc.2';
 const REPO_URL = 'https://github.com/zhibo0502/dsh-zipfix';
 const NPM_REGISTRY = 'https://registry.npmjs.org/';
 
@@ -99,7 +100,7 @@ DeepSeek Harness 插件：修复 ZIP 压缩包与已解压目录中的中文文�
 
 ## 安装
 
-npm：[\`dsh-zipfix\`](https://www.npmjs.com/package/dsh-zipfix)（DSH 中执行 \`plugin_manager { action: "install_bundle", target: "dsh-zipfix@0.4.1" }\`）。
+npm：[\`dsh-zipfix\`](https://www.npmjs.com/package/dsh-zipfix)（DSH 中执行 \`plugin_manager { action: "install_bundle", target: "dsh-zipfix@0.4.2" }\`）。
 
 DSH 插件市场（发现 → 添加索引源）：
 
@@ -201,7 +202,7 @@ function collectFiles() {
       'plugin/locale',
       'ui/index.js',
     ],
-    engines: { node: NODE_ENGINE },
+    engines: { node: NODE_ENGINE, dsh: DSH_ENGINE },
     keywords: ['dsh', 'dsh-plugin', 'deepseek-harness', 'zip', 'filename', 'gbk', 'mojibake', 'chinese', 'cordis'],
     author: { name: 'zhibo0502', url: 'https://github.com/zhibo0502' },
     homepage: `${REPO_URL}#readme`,
@@ -210,7 +211,7 @@ function collectFiles() {
     publishConfig: { access: 'public', registry: NPM_REGISTRY },
     dsh: {
       bundle: { patch: './cordis.patch.yml' },
-      compatibility: { dshReleases: { '0.2.2-rc.1': 'compatible' } },
+      compatibility: { dshReleases: { '0.2.2-rc.5': 'compatible', '0.3.0-rc.2': 'compatible' } },
       client: {
         platform: 'web',
         immediately: true,

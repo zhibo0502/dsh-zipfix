@@ -28,10 +28,10 @@ ZIP 里的文件名如果按 GBK/Big5 编码写入却未置位 UTF-8 标志（�
 
 ## Install
 
-npm 包 [`dsh-zipfix`](https://www.npmjs.com/package/dsh-zipfix)（registry.npmjs.org），在 DSH 中安装：
+npm 包 [`dsh-zipfix`](https://www.npmjs.com/package/dsh-zipfix)（DSH 中安装；兼容 DSH 0.2.2-rc.5 与 0.3.0-rc.2）：
 
 ```powershell
-plugin_manager { action: "install_bundle", target: "dsh-zipfix@0.4.1" }
+plugin_manager { action: "install_bundle", target: "dsh-zipfix@0.4.2" }
 ```
 
 DSH 插件市场索引（发现 → 添加索引源）：
@@ -63,7 +63,7 @@ plugin_manager { action: "install_bundle", target: "<仓库目录>/dist/dsh-zipf
 ```bash
 npm ci
 npm run lint          # ESLint
-npm test              # 30 项自动测试 + dist 冒烟
+npm test              # 31 项自动测试 + dist 冒烟
 npm run formal        # TLA+ / TLC 形式化验证
 npm run build         # 生成 dist/dsh-zipfix
 npm run build:check   # 校验 dist 与源码同步

@@ -39,9 +39,11 @@ lib/webapi.js   # /zipfix-api（侧边栏 UI 使用）
 ## Development
 
 ```bash
-npm test              # 30 项测试（需要 Python 3；ZIPFIX_PYTHON 可指定解释器）
+npm test              # 31 项测试（需要 Python 3；ZIPFIX_PYTHON 可指定解释器）
 node test/run-tests.mjs
 ```
+
+兼容 DSH `0.2.2-rc.5` 与 `0.3.0-rc.2`（`/zipfix-api` 路由认证兼容新旧 `connection` API）。
 
 仓库级检查（`npm run lint` / `npm run formal` / `npm run build:check`）见根目录 [README](../README.md)。
 

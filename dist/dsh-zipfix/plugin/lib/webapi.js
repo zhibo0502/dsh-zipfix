@@ -169,8 +169,8 @@ export function installZipfixWebApi(ctx) {
     ctx.logger?.warn?.('zipfix-ui: webServer service unavailable; sidebar API disabled');
     return () => {};
   }
-  // 宿主连接认证在每次请求时解析 connection（不要在这里缓存：冷启动时服务可能尚未就绪），
-  // 所有路由先过 connection.requestRejection（Host/Origin 围栏 + 浏览器会话认证）。
+  // 宿主认证：DSH 0.3.x 由 WebServer 按路由 auth 策略完成准入并把 Peer 传入 handler；
+  // 兼容 0.2.2-rc.5 时回退到 connection.requestRejection / connection.admit。
   // 拿不到 connection 或检查抛错时一律拒绝，绝不退化到「只检查 Host/Origin/回环」。
 
   const tempRoot = path.join(os.tmpdir(), 'dsh-zipfix-web');
@@ -226,23 +226,37 @@ export function installZipfixWebApi(ctx) {
   }
 
   /**
-   * 宿主认证准入：交给 DSH 的 connection 服务判断 Host/Origin 围栏与浏览器会话。
-   * 失败关闭（fail closed）：没有 connection 服务、检查抛错、或返回 401/403 都拒绝。
+   * 宿主认证准入（兼容 DSH 0.2.2-rc.5 与 0.3.x）：
+   * - DSH 0.3.0+：WebServer 按路由 auth 策略（本路由声明为 `required`）完成 Host/Origin 围栏与
+   *   浏览器凭据校验，并把已认证 Peer 作为 handler 第三个参数传入；有 peer 即已准入。
+   * - DSH 0.2.2-rc.5：handler 没有 peer 参数，回退到 connection.requestRejection(req)。
+   * - 0.3.x 下若路由未带 peer（例如运行环境绕过了路由 auth），回退到 connection.admit(req)。
+   * 失败关闭（fail closed）：拿不到 connection、检查抛错、或返回 401/403/503 都拒绝。
    */
-  function assertAdmitted(req) {
+  function assertAdmitted(req, peer) {
+    if (peer !== undefined) return;
     const connection = ctx.get('connection');
-    if (connection === undefined || typeof connection.requestRejection !== 'function') {
-      throw new HttpError(403, '宿主认证服务不可用，已拒绝该请求');
-    }
-    let rejection;
+    if (connection === undefined) throw new HttpError(403, '宿主认证服务不可用，已拒绝该请求');
     try {
-      rejection = connection.requestRejection(req);
+      if (typeof connection.requestRejection === 'function') {
+        const rejection = connection.requestRejection(req);
+        if (rejection === undefined) return;
+        if (rejection === 401) throw new HttpError(401, '需要已认证的 DSH 页面会话');
+        throw new HttpError(403, '请求未通过宿主 Host/Origin 围栏');
+      }
+      if (typeof connection.admit === 'function') {
+        const admission = connection.admit(req);
+        if (admission !== undefined && admission.peer !== undefined) return;
+        const rejection = admission?.rejection;
+        if (rejection === 401) throw new HttpError(401, '需要已认证的 DSH 页面会话');
+        if (rejection === 503) throw new HttpError(503, '宿主认证服务暂不可用');
+        throw new HttpError(403, '请求未通过宿主 Host/Origin 围栏');
+      }
+      throw new HttpError(403, '宿主认证服务不可用，已拒绝该请求');
     } catch (error) {
+      if (error instanceof HttpError) throw error;
       throw new HttpError(403, `宿主认证检查失败，已拒绝该请求：${error?.message ?? error}`);
     }
-    if (rejection === undefined) return;
-    if (rejection === 401) throw new HttpError(401, '需要已认证的 DSH 页面会话');
-    throw new HttpError(403, '请求未通过宿主 Host/Origin 围栏');
   }
 
   /** 校验 Host 头，抵御 DNS rebinding：只接受本机绑定的 loopback 主机名。 */
@@ -476,14 +490,14 @@ export function installZipfixWebApi(ctx) {
     sendJson(res, 200, { ok: true, removed: true });
   }
 
-  async function handler(req, res) {
+  async function handler(req, res, peer) {
     const url = new URL(req.url ?? '/', 'http://127.0.0.1');
     try {
       if (!url.pathname.startsWith(WEB_API_PREFIX)) {
         sendJson(res, 404, { ok: false, error: 'not found' });
         return;
       }
-      assertAdmitted(req);
+      assertAdmitted(req, peer);
       assertOrigin(req);
       assertHost(req);
       const route = url.pathname.slice(WEB_API_PREFIX.length) || '/';
@@ -581,6 +595,8 @@ export function installZipfixWebApi(ctx) {
   const dispose = webServer.register({
     kind: 'prefix',
     path: WEB_API_PREFIX,
+    // DSH 0.3.0+：显式要求已认证浏览器会话；WebServer 准入后把 Peer 传给 handler。
+    auth: 'required',
     handler,
   });
 
