@@ -61,12 +61,10 @@
       "versions": [
         {
           "version": "0.4.2",
-          "publishTimestamp": 1797300729,
+          "publishTimestamp": 1797304118,
           "source": {
-            "type": "git",
-            "url": "https://github.com/zhibo0502/dsh-zipfix",
-            "commit": "63735cbbda5775eff4e46c28082dc704cc060e29",
-            "path": "dist/dsh-zipfix"
+            "type": "npm",
+            "registry": "https://registry.npmjs.org/"
           },
           "engines": {
             "dsh": "^0.2.2-rc.5 || ^0.3.0-rc.2"

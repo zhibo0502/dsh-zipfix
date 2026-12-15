@@ -4,7 +4,7 @@
 
 ## npm
 
-npm 已发布：`dsh-zipfix@0.4.1`（https://www.npmjs.com/package/dsh-zipfix）。`0.4.2` 修复 DSH 0.3.0-rc.2 的路由认证变更，当前索引以固定 Git 提交发布（尚未上传 npm）；拿到 npm 凭据后执行 `npm publish --access public` 并运行下面的切回 npm 来源步骤。
+当前已发布：**`dsh-zipfix@0.4.2`**（https://www.npmjs.com/package/dsh-zipfix ，`latest`；兼容 DSH 0.2.2-rc.5 与 0.3.0-rc.2）。索引使用 npm 来源。
 
 发布新版本：
 
