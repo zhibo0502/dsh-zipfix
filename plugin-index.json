@@ -61,11 +61,11 @@
       "versions": [
         {
           "version": "0.4.2",
-          "publishTimestamp": 1797300636,
+          "publishTimestamp": 1797300729,
           "source": {
             "type": "git",
             "url": "https://github.com/zhibo0502/dsh-zipfix",
-            "commit": "f724652a54fbe10ed2755e03664014587635d582",
+            "commit": "63735cbbda5775eff4e46c28082dc704cc060e29",
             "path": "dist/dsh-zipfix"
           },
           "engines": {
